@@ -14,6 +14,10 @@ reintentos de red, zonas horarias y permisos**.
 Probala desde la documentación interactiva: hacé login en `POST /auth/login` con
 `cliente@demo.com` / `password123`, tocá **Authorize** y pegá el token.
 
+**Frontend:** la app web que consume esta API está en
+[turnero-juancruz.vercel.app](https://turnero-juancruz.vercel.app)
+([repo](https://github.com/cuellojuancruz/reservas-web)).
+
 > Corre en el plan gratuito de Render: si estuvo inactiva, el primer request puede tardar
 > unos 30–50 segundos mientras se despierta.
 
