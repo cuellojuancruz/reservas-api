@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  OWNER
+  CUSTOMER
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role       @default(CUSTOMER)
+  createdAt    DateTime   @default(now())
+  businesses   Business[]
+  bookings     Booking[]
+}
+
+model Business {
+  id        String             @id @default(uuid())
+  name      String
+  slug      String             @unique
+  /// Zona horaria IANA en la que se expresan las reglas de disponibilidad.
+  timezone  String             @default("America/Argentina/Buenos_Aires")
+  ownerId   String
+  owner     User               @relation(fields: [ownerId], references: [id])
+  services  Service[]
+  rules     AvailabilityRule[]
+  bookings  Booking[]
+  createdAt DateTime           @default(now())
+
+  @@index([ownerId])
+}
+
+model Service {
+  id          String    @id @default(uuid())
+  businessId  String
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  durationMin Int
+  priceCents  Int
+  active      Boolean   @default(true)
+  bookings    Booking[]
+
+  @@index([businessId])
+}
+
+/// Franja horaria de atención en hora local del negocio.
+/// weekday: 0 = domingo ... 6 = sábado. Minutos desde la medianoche.
+model AvailabilityRule {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  @@index([businessId, weekday])
+}
+
+/// La restricción que impide reservas superpuestas (EXCLUDE USING gist)
+/// vive en la migración SQL, porque Prisma no puede expresarla en el schema.
+model Booking {
+  id             String        @id @default(uuid())
+  businessId     String
+  business       Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  serviceId      String
+  service        Service       @relation(fields: [serviceId], references: [id])
+  customerId     String
+  customer       User          @relation(fields: [customerId], references: [id])
+  startsAt       DateTime      @db.Timestamptz(3)
+  endsAt         DateTime      @db.Timestamptz(3)
+  status         BookingStatus @default(CONFIRMED)
+  idempotencyKey String?
+  createdAt      DateTime      @default(now())
+  cancelledAt    DateTime?
+
+  @@unique([customerId, idempotencyKey])
+  @@index([businessId, startsAt])
+  @@index([customerId])
+}
