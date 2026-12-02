@@ -4,3 +4,5 @@ coverage
 .env
 .env.test.local
 /src/generated
+.claude/
+openapi.json
