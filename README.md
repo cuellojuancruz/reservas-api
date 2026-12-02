@@ -9,6 +9,14 @@ reintentos de red, zonas horarias y permisos**.
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
+### 🔗 Demo en vivo: **[reservas-api-ufbw.onrender.com/docs](https://reservas-api-ufbw.onrender.com/docs)**
+
+Probala desde la documentación interactiva: hacé login en `POST /auth/login` con
+`cliente@demo.com` / `password123`, tocá **Authorize** y pegá el token.
+
+> Corre en el plan gratuito de Render: si estuvo inactiva, el primer request puede tardar
+> unos 30–50 segundos mientras se despierta.
+
 ---
 
 ## Decisiones técnicas destacadas
