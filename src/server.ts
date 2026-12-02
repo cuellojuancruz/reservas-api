@@ -7,6 +7,7 @@ const db = createPrisma();
 const app = await buildApp({
   db,
   jwtSecret: config.JWT_SECRET,
+  trustProxy: config.TRUST_PROXY,
   logger:
     config.NODE_ENV === "development"
       ? { level: config.LOG_LEVEL, transport: { target: "pino-pretty" } }

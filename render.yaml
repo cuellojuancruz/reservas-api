@@ -1,0 +1,25 @@
+# Blueprint de Render: https://render.com/docs/blueprint-spec
+# En Render: New > Blueprint > elegir este repo. Solo pide cargar DATABASE_URL.
+services:
+  - type: web
+    name: reservas-api
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      # Render genera un secreto aleatorio la primera vez.
+      - key: JWT_SECRET
+        generateValue: true
+      # Connection string de Neon (u otro Postgres). Se carga a mano en el panel.
+      - key: DATABASE_URL
+        sync: false

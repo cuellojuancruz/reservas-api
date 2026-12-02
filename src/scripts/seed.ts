@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { createPrisma } from "../src/db.js";
+import { createPrisma } from "../db.js";
 
 const db = createPrisma();
 

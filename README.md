@@ -130,6 +130,20 @@ mocks: la parte más importante del sistema, la exclusion constraint, solo se pu
 docker compose --profile full up --build
 ```
 
+Al arrancar, el contenedor aplica las migraciones pendientes, carga los datos de demo si
+`SEED_DEMO=true` y levanta el servidor (ver [`docker/start.sh`](docker/start.sh)).
+
+### Deploy (Render + Neon)
+
+El repo incluye un [`render.yaml`](render.yaml) (Blueprint de Render):
+
+1. Crear una base PostgreSQL en [Neon](https://neon.tech) y copiar su connection string.
+2. En Render: **New → Blueprint** y elegir este repo.
+3. Pegar la connection string en `DATABASE_URL`. `JWT_SECRET` lo genera Render.
+
+Cada push a `main` dispara un nuevo deploy. `TRUST_PROXY=true` hace que el rate limit use
+la IP real del cliente y no la del proxy de Render.
+
 ---
 
 ## Estructura

@@ -30,11 +30,18 @@ export interface AppOptions {
   logger?: FastifyServerOptions["logger"];
   /** Desactivar en tests para no tener que esperar ventanas de rate limit. */
   rateLimit?: boolean;
+  /**
+   * Detrás de un proxy (Render, Fly, un load balancer) la IP real del cliente
+   * llega en X-Forwarded-For. Sin esto, el rate limit vería a todos los usuarios
+   * como la misma IP: la del proxy.
+   */
+  trustProxy?: boolean;
 }
 
 export async function buildApp(opts: AppOptions) {
   const app = Fastify({
     logger: opts.logger ?? false,
+    trustProxy: opts.trustProxy ?? false,
     // Cada request lleva un id que aparece en todos sus logs; se respeta el que mande un proxy.
     requestIdHeader: "x-request-id",
     genReqId: () => crypto.randomUUID(),
@@ -113,6 +120,9 @@ export async function buildApp(opts: AppOptions) {
       .code(404)
       .send({ error: { code: "ROUTE_NOT_FOUND", message: `${req.method} ${req.url} no existe` } }),
   );
+
+  // Quien abra la URL raíz (por ejemplo desde el CV) cae directo en la documentación interactiva.
+  app.get("/", { schema: { hide: true } }, (_req, reply) => reply.redirect("/docs"));
 
   app.get(
     "/health",

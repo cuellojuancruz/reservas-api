@@ -23,6 +23,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://reservas:reservas@db:5432/reservas?schema=public
+      SEED_DEMO: "true"
       JWT_SECRET: ${JWT_SECRET:-cambiar-por-un-secreto-largo-y-aleatorio-de-32}
     ports:
       - "3000:3000"
