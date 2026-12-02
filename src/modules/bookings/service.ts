@@ -22,20 +22,6 @@ export interface CreateBookingInput {
 
 type BookingRow = Awaited<ReturnType<Db["booking"]["findUniqueOrThrow"]>>;
 
-export function toBookingDto(b: BookingRow) {
-  return {
-    id: b.id,
-    businessId: b.businessId,
-    serviceId: b.serviceId,
-    customerId: b.customerId,
-    startsAt: b.startsAt.toISOString(),
-    endsAt: b.endsAt.toISOString(),
-    status: b.status,
-    createdAt: b.createdAt.toISOString(),
-    cancelledAt: b.cancelledAt?.toISOString() ?? null,
-  };
-}
-
 /**
  * Crea una reserva.
  *

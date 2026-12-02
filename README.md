@@ -94,9 +94,12 @@ Cada ruta define su body, params, query y respuesta con **Zod**. Ese mismo esque
 | POST   | `/auth/register`                   | Público       | Registro (cliente o dueño)          |
 | POST   | `/auth/login`                      | Público       | Devuelve un JWT                     |
 | GET    | `/auth/me`                         | Autenticado   | Perfil                              |
+| GET    | `/businesses`                      | Público       | Listar negocios                     |
 | POST   | `/businesses`                      | Dueño         | Crear negocio                       |
+| GET    | `/me/businesses`                   | Dueño         | Mis negocios con servicios y horarios |
 | GET    | `/businesses/:slug`                | Público       | Negocio, servicios y horarios       |
 | POST   | `/businesses/:id/services`         | Dueño         | Agregar servicio                    |
+| PATCH  | `/businesses/:id/services/:sid`    | Dueño         | Editar o desactivar servicio        |
 | PUT    | `/businesses/:id/availability`     | Dueño         | Definir horarios de atención        |
 | GET    | `/businesses/:id/bookings`         | Dueño         | Agenda del negocio                  |
 | GET    | `/services/:id/availability?date=` | Público       | Horarios libres de un día           |

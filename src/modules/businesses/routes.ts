@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import type { Db } from "../../db.js";
 import type { AuthUser } from "../../plugins/auth.js";
 import { badRequest, conflict, forbidden, notFound, prismaCode } from "../../lib/errors.js";
-import { toBookingDto } from "../bookings/service.js";
+import { bookingDto, customerSelect, serviceSelect, toBookingDto } from "../bookings/dto.js";
 
 const isValidTimezone = (tz: string) => {
   try {
@@ -36,6 +36,8 @@ const businessDto = z.object({
   slug: z.string(),
   timezone: z.string(),
 });
+
+const ruleDto = z.object({ weekday: z.number(), startMinute: z.number(), endMinute: z.number() });
 
 const idParams = z.object({ id: z.uuid() });
 
@@ -79,6 +81,49 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 
   app.get(
+    "/businesses",
+    {
+      schema: {
+        tags: ["businesses"],
+        summary: "Listar negocios (público)",
+        response: { 200: z.object({ businesses: z.array(businessDto) }) },
+      },
+    },
+    async () => ({
+      businesses: await app.db.business.findMany({ orderBy: { name: "asc" }, take: 100 }),
+    }),
+  );
+
+  app.get(
+    "/me/businesses",
+    {
+      onRequest: [ownerOnly],
+      schema: {
+        tags: ["businesses"],
+        summary: "Mis negocios, con todos sus servicios (incluidos los inactivos) y horarios",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: z.object({
+            businesses: z.array(
+              businessDto.extend({ services: z.array(serviceDto), rules: z.array(ruleDto) }),
+            ),
+          }),
+        },
+      },
+    },
+    async (req) => ({
+      businesses: await app.db.business.findMany({
+        where: { ownerId: req.user.sub },
+        include: {
+          services: { orderBy: { name: "asc" } },
+          rules: { orderBy: [{ weekday: "asc" }, { startMinute: "asc" }] },
+        },
+        orderBy: { createdAt: "asc" },
+      }),
+    }),
+  );
+
+  app.get(
     "/businesses/:slug",
     {
       schema: {
@@ -88,7 +133,7 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
         response: {
           200: businessDto.extend({
             services: z.array(serviceDto),
-            rules: z.array(z.object({ weekday: z.number(), startMinute: z.number(), endMinute: z.number() })),
+            rules: z.array(ruleDto),
           }),
         },
       },
@@ -127,6 +172,38 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
       await assertOwner(app.db, req.params.id, req.user);
       const service = await app.db.service.create({ data: { ...req.body, businessId: req.params.id } });
       return reply.code(201).send(service);
+    },
+  );
+
+  app.patch(
+    "/businesses/:id/services/:serviceId",
+    {
+      onRequest: [ownerOnly],
+      schema: {
+        tags: ["businesses"],
+        summary: "Editar o desactivar un servicio",
+        description: "Desactivar (`active: false`) lo oculta para nuevas reservas sin borrar el historial.",
+        security: [{ bearerAuth: [] }],
+        params: z.object({ id: z.uuid(), serviceId: z.uuid() }),
+        body: z
+          .object({
+            name: z.string().min(1).max(100),
+            durationMin: z.number().int().min(5).max(480),
+            priceCents: z.number().int().min(0),
+            active: z.boolean(),
+          })
+          .partial(),
+        response: { 200: serviceDto },
+      },
+    },
+    async (req) => {
+      await assertOwner(app.db, req.params.id, req.user);
+      const { count } = await app.db.service.updateMany({
+        where: { id: req.params.serviceId, businessId: req.params.id },
+        data: req.body,
+      });
+      if (count === 0) throw notFound("Servicio");
+      return app.db.service.findUniqueOrThrow({ where: { id: req.params.serviceId } });
     },
   );
 
@@ -183,6 +260,7 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
           to: z.iso.datetime({ offset: true }).optional(),
           status: z.enum(["CONFIRMED", "CANCELLED"]).optional(),
         }),
+        response: { 200: z.object({ bookings: z.array(bookingDto) }) },
       },
     },
     async (req) => {
@@ -194,6 +272,7 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
           status,
           startsAt: { gte: from ? new Date(from) : undefined, lt: to ? new Date(to) : undefined },
         },
+        include: { service: serviceSelect, customer: customerSelect },
         orderBy: { startsAt: "asc" },
         take: 500,
       });

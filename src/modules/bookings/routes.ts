@@ -1,18 +1,7 @@
 import { z } from "zod";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { cancelBooking, createBooking, getAvailability, toBookingDto } from "./service.js";
-
-const bookingDto = z.object({
-  id: z.string(),
-  businessId: z.string(),
-  serviceId: z.string(),
-  customerId: z.string(),
-  startsAt: z.string(),
-  endsAt: z.string(),
-  status: z.enum(["CONFIRMED", "CANCELLED"]),
-  createdAt: z.string(),
-  cancelledAt: z.string().nullable(),
-});
+import { cancelBooking, createBooking, getAvailability } from "./service.js";
+import { bookingDto, businessSelect, serviceSelect, toBookingDto } from "./dto.js";
 
 export const bookingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -77,6 +66,7 @@ export const bookingRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const bookings = await app.db.booking.findMany({
         where: { customerId: req.user.sub },
+        include: { service: serviceSelect, business: businessSelect },
         orderBy: { startsAt: "desc" },
         take: 100,
       });
