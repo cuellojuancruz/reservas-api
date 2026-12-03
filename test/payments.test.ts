@@ -277,6 +277,20 @@ describe("cancelación y devolución de la seña", () => {
     expect(provider.refunded).toEqual([paymentId]);
   });
 
+  it("la devolución funciona aunque el servidor haya reiniciado (pagos simulados en memoria)", async () => {
+    const { booking, customer } = await pendingBooking();
+    await payAndNotify(booking.id);
+    provider.payments.clear(); // lo que pasa cuando Render duerme y despierta la API
+
+    const res = await app.inject({
+      method: "POST",
+      url: `/bookings/${booking.id}/cancel`,
+      headers: customer.auth,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().deposit.status).toBe("REFUNDED");
+  });
+
   it("cancelar antes de pagar libera el horario, y un pago posterior se devuelve", async () => {
     const setup = await pendingBooking();
     const res = await app.inject({

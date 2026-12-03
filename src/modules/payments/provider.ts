@@ -195,9 +195,11 @@ export class SimulatedProvider implements PaymentProvider {
   }
 
   async refund(paymentId: string) {
+    // Los pagos viven en memoria y se pierden si el servidor reinicia (en Render gratis, cada
+    // vez que se duerme). La reserva sí guarda el pago en la base, así que la devolución de
+    // un pago que ya no está en memoria se registra igual en vez de fallar.
     const payment = this.payments.get(paymentId);
-    if (!payment) throw new Error(`Pago simulado ${paymentId} no encontrado`);
-    payment.status = "REFUNDED";
+    if (payment) payment.status = "REFUNDED";
     this.refunded.push(paymentId);
   }
 }
