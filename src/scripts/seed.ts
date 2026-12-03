@@ -32,6 +32,12 @@ if ((await db.service.count({ where: { businessId: business.id } })) === 0) {
   });
 }
 
+// "Corte + barba" pide seña, para que la demo muestre el flujo de pago.
+await db.service.updateMany({
+  where: { businessId: business.id, name: "Corte + barba", depositCents: null },
+  data: { depositCents: 500_000 },
+});
+
 // Lunes a viernes 9-13 y 15-19, sábados 9-13.
 await db.availabilityRule.deleteMany({ where: { businessId: business.id } });
 const weekdays = [1, 2, 3, 4, 5];

@@ -17,6 +17,13 @@ services:
         value: "true"
       - key: LOG_LEVEL
         value: info
+      # Señas: checkout simulado (modo demo). Para Mercado Pago real, ver el README.
+      - key: PAYMENTS_PROVIDER
+        value: simulated
+      - key: PUBLIC_API_URL
+        value: https://reservas-api-ufbw.onrender.com
+      - key: WEB_URL
+        value: https://turnero-juancruz.vercel.app
       # Render genera un secreto aleatorio la primera vez.
       - key: JWT_SECRET
         generateValue: true

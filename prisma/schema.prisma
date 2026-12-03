@@ -14,8 +14,19 @@ enum Role {
 }
 
 enum BookingStatus {
+  /// Esperando el pago de la seña. Retiene el horario hasta expiresAt.
+  PENDING_PAYMENT
   CONFIRMED
   CANCELLED
+  /// La seña no se pagó a tiempo y el horario se liberó.
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REFUNDED
 }
 
 model User {
@@ -52,6 +63,8 @@ model Service {
   name        String
   durationMin Int
   priceCents  Int
+  /// Seña a cobrar al reservar. null = el servicio no pide seña.
+  depositCents Int?
   active      Boolean   @default(true)
   bookings    Booking[]
 
@@ -87,8 +100,35 @@ model Booking {
   idempotencyKey String?
   createdAt      DateTime      @default(now())
   cancelledAt    DateTime?
+  /// Seña exigida al momento de reservar (se copia del servicio: cambiarla después no afecta reservas hechas).
+  depositCents   Int?
+  /// Hasta cuándo se retiene el horario mientras se paga la seña.
+  expiresAt      DateTime?     @db.Timestamptz(3)
+  /// URL del checkout para pagar la seña (o retomar el pago).
+  checkoutUrl    String?
+  payments       Payment[]
 
   @@unique([customerId, idempotencyKey])
   @@index([businessId, startsAt])
   @@index([customerId])
+  @@index([status, expiresAt])
+}
+
+/// Un pago informado por el proveedor (Mercado Pago o el simulado). Una reserva puede tener
+/// varios: un intento rechazado y después uno aprobado.
+model Payment {
+  id                String        @id @default(uuid())
+  bookingId         String
+  booking           Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  provider          String
+  /// Id del pago en el proveedor. Único: procesar dos veces la misma notificación no duplica nada.
+  providerPaymentId String
+  status            PaymentStatus
+  amountCents       Int
+  refundedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@unique([provider, providerPaymentId])
+  @@index([bookingId])
 }

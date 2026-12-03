@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import type { Db } from "../../db.js";
 import type { AuthUser } from "../../plugins/auth.js";
 import { badRequest, conflict, forbidden, notFound, prismaCode } from "../../lib/errors.js";
-import { bookingDto, customerSelect, serviceSelect, toBookingDto } from "../bookings/dto.js";
+import { bookingDto, customerSelect, paymentsSelect, serviceSelect, toBookingDto } from "../bookings/dto.js";
 
 const isValidTimezone = (tz: string) => {
   try {
@@ -19,8 +19,18 @@ const serviceDto = z.object({
   name: z.string(),
   durationMin: z.number(),
   priceCents: z.number(),
+  /** Seña a pagar al reservar; null = se reserva sin pagar. */
+  depositCents: z.number().nullable(),
   active: z.boolean(),
 });
+
+const depositSchema = z.number().int().min(1).nullable();
+
+function assertDepositWithinPrice(depositCents: number | null | undefined, priceCents: number) {
+  if (depositCents != null && depositCents > priceCents) {
+    throw badRequest("DEPOSIT_EXCEEDS_PRICE", "La seña no puede ser mayor que el precio del servicio");
+  }
+}
 
 const ruleSchema = z
   .object({
@@ -164,12 +174,14 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
           name: z.string().min(1).max(100),
           durationMin: z.number().int().min(5).max(480),
           priceCents: z.number().int().min(0),
+          depositCents: depositSchema.optional(),
         }),
         response: { 201: serviceDto },
       },
     },
     async (req, reply) => {
       await assertOwner(app.db, req.params.id, req.user);
+      assertDepositWithinPrice(req.body.depositCents, req.body.priceCents);
       const service = await app.db.service.create({ data: { ...req.body, businessId: req.params.id } });
       return reply.code(201).send(service);
     },
@@ -190,6 +202,7 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
             name: z.string().min(1).max(100),
             durationMin: z.number().int().min(5).max(480),
             priceCents: z.number().int().min(0),
+            depositCents: depositSchema,
             active: z.boolean(),
           })
           .partial(),
@@ -198,11 +211,16 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       await assertOwner(app.db, req.params.id, req.user);
-      const { count } = await app.db.service.updateMany({
+      const current = await app.db.service.findFirst({
         where: { id: req.params.serviceId, businessId: req.params.id },
-        data: req.body,
       });
-      if (count === 0) throw notFound("Servicio");
+      if (!current) throw notFound("Servicio");
+      assertDepositWithinPrice(
+        req.body.depositCents === undefined ? current.depositCents : req.body.depositCents,
+        req.body.priceCents ?? current.priceCents,
+      );
+      // Cambiar la seña afecta solo a las reservas nuevas: cada reserva guarda la suya.
+      await app.db.service.update({ where: { id: current.id }, data: req.body });
       return app.db.service.findUniqueOrThrow({ where: { id: req.params.serviceId } });
     },
   );
@@ -258,7 +276,7 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
         querystring: z.object({
           from: z.iso.datetime({ offset: true }).optional(),
           to: z.iso.datetime({ offset: true }).optional(),
-          status: z.enum(["CONFIRMED", "CANCELLED"]).optional(),
+          status: z.enum(["PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "EXPIRED"]).optional(),
         }),
         response: { 200: z.object({ bookings: z.array(bookingDto) }) },
       },
@@ -272,11 +290,11 @@ export const businessRoutes: FastifyPluginAsyncZod = async (app) => {
           status,
           startsAt: { gte: from ? new Date(from) : undefined, lt: to ? new Date(to) : undefined },
         },
-        include: { service: serviceSelect, customer: customerSelect },
+        include: { service: serviceSelect, customer: customerSelect, payments: paymentsSelect },
         orderBy: { startsAt: "asc" },
         take: 500,
       });
-      return { bookings: bookings.map(toBookingDto) };
+      return { bookings: bookings.map((b) => toBookingDto(b)) };
     },
   );
 };

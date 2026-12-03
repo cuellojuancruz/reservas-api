@@ -5,10 +5,13 @@
 import { writeFileSync } from "node:fs";
 import { buildApp } from "../app.js";
 import { createPrisma } from "../db.js";
+import { SimulatedProvider } from "../modules/payments/provider.js";
 
 const app = await buildApp({
   db: createPrisma(),
   jwtSecret: "x".repeat(32),
+  payments: { provider: new SimulatedProvider("http://localhost"), holdMinutes: 15 },
+  webUrl: "http://localhost",
 });
 await app.ready();
 

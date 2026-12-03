@@ -1,19 +1,29 @@
 import { DateTime } from "luxon";
 import { buildApp } from "../src/app.js";
 import { createPrisma, type Db } from "../src/db.js";
+import { SimulatedProvider, type PaymentProvider } from "../src/modules/payments/provider.js";
 
 export const TZ = "America/Argentina/Buenos_Aires";
 
-export async function createTestContext() {
+export const API_URL = "http://api.test";
+export const WEB_URL = "http://web.test";
+
+export async function createTestContext(provider: PaymentProvider = new SimulatedProvider(API_URL)) {
   const db = createPrisma(process.env["DATABASE_URL"]);
-  const app = await buildApp({ db, jwtSecret: process.env["JWT_SECRET"]!, rateLimit: false });
+  const app = await buildApp({
+    db,
+    jwtSecret: process.env["JWT_SECRET"]!,
+    rateLimit: false,
+    payments: { provider, holdMinutes: 15 },
+    webUrl: WEB_URL,
+  });
   await app.ready();
-  return { app, db };
+  return { app, db, provider };
 }
 
 export async function resetDb(db: Db) {
   await db.$executeRawUnsafe(
-    'TRUNCATE "Booking", "AvailabilityRule", "Service", "Business", "User" RESTART IDENTITY CASCADE',
+    'TRUNCATE "Payment", "Booking", "AvailabilityRule", "Service", "Business", "User" RESTART IDENTITY CASCADE',
   );
 }
 

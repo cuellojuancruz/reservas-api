@@ -17,16 +17,23 @@ import { AppError } from "./lib/errors.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { businessRoutes } from "./modules/businesses/routes.js";
 import { bookingRoutes } from "./modules/bookings/routes.js";
+import type { PaymentsDeps } from "./modules/bookings/service.js";
+import { paymentRoutes } from "./modules/payments/routes.js";
 
 declare module "fastify" {
   interface FastifyInstance {
     db: Db;
+    payments: PaymentsDeps;
   }
 }
 
 export interface AppOptions {
   db: Db;
   jwtSecret: string;
+  /** Proveedor de pagos para las señas (Mercado Pago o el simulado). */
+  payments: PaymentsDeps;
+  /** URL del frontend, a la que vuelve el cliente después de pagar. */
+  webUrl: string;
   logger?: FastifyServerOptions["logger"];
   /** Desactivar en tests para no tener que esperar ventanas de rate limit. */
   rateLimit?: boolean;
@@ -50,6 +57,7 @@ export async function buildApp(opts: AppOptions) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.decorate("db", opts.db);
+  app.decorate("payments", opts.payments);
 
   app.addHook("onSend", async (req, reply) => {
     reply.header("x-request-id", req.id);
@@ -140,6 +148,7 @@ export async function buildApp(opts: AppOptions) {
   await app.register(authRoutes);
   await app.register(businessRoutes);
   await app.register(bookingRoutes);
+  await app.register(paymentRoutes, { webUrl: opts.webUrl });
 
   return app;
 }
