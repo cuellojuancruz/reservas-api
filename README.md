@@ -257,3 +257,10 @@ test/                    # unit + integración
 - Recordatorios por email y WhatsApp 24 h antes, con una cola (BullMQ + Redis).
 - Varios profesionales por negocio (la constraint pasa a ser por `staffId`).
 - Métricas Prometheus y trazas OpenTelemetry.
+
+## Sobre el desarrollo
+
+Lo desarrollé con asistencia de IA (Claude Code). Las decisiones de diseño son mías, y las
+justificaciones de esta página también: la doble reserva resuelta en la base de datos, la
+idempotencia, el flujo de la seña y los reembolsos. Cada cambio lo revisé, lo probé y lo
+mantengo yo.
