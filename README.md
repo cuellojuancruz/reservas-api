@@ -96,6 +96,15 @@ una página de la propia API, marcada como modo demo, con botones para aprobar o
 pago pasa por exactamente el mismo `processPayment`. Así funciona la demo en vivo y así
 corren los tests; el webhook real también tiene tests con firmas válidas, inválidas y vencidas.
 
+<p align="center">
+  <img src="docs/sena-checkout.png" width="300" alt="Checkout simulado de la seña" />
+  &nbsp;
+  <img src="docs/sena-mis-reservas.png" width="520" alt="Reservas del cliente: una con la seña pagada y otra pendiente" />
+</p>
+
+<p align="center"><sub>Checkout simulado de la demo y cómo lo ve el cliente en el
+<a href="https://github.com/cuellojuancruz/reservas-web">frontend</a>.</sub></p>
+
 ### 4. Zonas horarias y horario de verano
 
 Los horarios de atención se guardan en **hora local del negocio** (por ejemplo "lunes de 9:00
